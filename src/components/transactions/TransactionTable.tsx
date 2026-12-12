@@ -1,16 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
+import { ConfirmDeleteDialog } from '@/components/transactions/ConfirmDeleteDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import {
   Table,
   TableBody,
@@ -73,22 +66,18 @@ export function TransactionTable({ transactions, categories }: Props) {
               <TableHead>Название</TableHead>
               <TableHead>Категория</TableHead>
               <TableHead className="text-right">Сумма</TableHead>
-              <TableHead className="w-12" />
+              <TableHead className="w-24 text-right">Действия</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {transactions.map((tx) => {
               const category = categoriesMap.get(tx.categoryId);
               return (
-                <TableRow
-                  key={tx.id}
-                  onClick={() => navigate(`/transactions/${tx.id}`)}
-                  className="cursor-pointer hover:bg-zinc-50"
-                >
-                  <TableCell className="text-zinc-500 whitespace-nowrap">
+                <TableRow key={tx.id} className="hover:bg-zinc-50/80">
+                  <TableCell className="text-zinc-500 whitespace-nowrap select-text">
                     {formatDate(tx.date)}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="select-text">
                     <div className="font-medium">{tx.title}</div>
                     {tx.note && (
                       <div className="text-xs text-zinc-500 line-clamp-1">
@@ -108,7 +97,7 @@ export function TransactionTable({ transactions, categories }: Props) {
                     )}
                   </TableCell>
                   <TableCell
-                    className={`text-right font-semibold whitespace-nowrap ${
+                    className={`text-right font-semibold whitespace-nowrap select-text ${
                       tx.type === 'income'
                         ? 'text-emerald-600'
                         : 'text-zinc-900'
@@ -117,19 +106,29 @@ export function TransactionTable({ transactions, categories }: Props) {
                     {tx.type === 'income' ? '+' : '-'}
                     {formatCurrency(tx.amount)}
                   </TableCell>
-                  <TableCell>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setTransactionToDelete(tx);
-                      }}
-                      aria-label="Удалить операцию"
-                    >
-                      <Trash2 className="h-4 w-4 text-zinc-400 hover:text-rose-600" />
-                    </Button>
+                  <TableCell className="text-right">
+                    <div className="inline-flex items-center justify-end gap-1">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => navigate(`/transactions/${tx.id}`)}
+                        aria-label="Редактировать операцию"
+                        className="cursor-pointer text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 transition-colors"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setTransactionToDelete(tx)}
+                        aria-label="Удалить операцию"
+                        className="cursor-pointer text-zinc-500 hover:bg-rose-100/80 hover:text-rose-600 transition-colors"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               );
@@ -138,45 +137,12 @@ export function TransactionTable({ transactions, categories }: Props) {
         </Table>
       </div>
 
-      {/* Диалог подтверждения удаления */}
-      <Dialog
-        open={Boolean(transactionToDelete)}
-        onOpenChange={(open) => {
-          if (!open && !isDeleting) setTransactionToDelete(null);
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Удалить операцию?</DialogTitle>
-            <DialogDescription>
-              Вы действительно хотите удалить операцию «
-              {transactionToDelete?.title}» на сумму{' '}
-              {transactionToDelete
-                ? formatCurrency(transactionToDelete.amount)
-                : ''}
-              ? Это действие нельзя отменить.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isDeleting}
-              onClick={() => setTransactionToDelete(null)}
-            >
-              Отмена
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={handleConfirmDelete}
-            >
-              {isDeleting ? 'Удаление...' : 'Удалить'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDeleteDialog
+        transaction={transactionToDelete}
+        isDeleting={isDeleting}
+        onClose={() => setTransactionToDelete(null)}
+        onConfirm={handleConfirmDelete}
+      />
     </>
   );
 }
