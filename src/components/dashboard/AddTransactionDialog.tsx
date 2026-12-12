@@ -39,7 +39,6 @@ export function AddTransactionDialog() {
 
   const titleInputRef = useRef<HTMLInputElement>(null);
 
-  // Ставим автофокус на поле названия при открытии модального окна
   useEffect(() => {
     if (open) {
       const timer = setTimeout(() => titleInputRef.current?.focus(), 50);
@@ -70,7 +69,6 @@ export function AddTransactionDialog() {
 
       dispatch({ type: 'ADD_TRANSACTION', payload: created });
 
-      // Сброс формы и закрытие окна
       setTitle('');
       setAmount('');
       setNote('');

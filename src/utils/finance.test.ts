@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { calculateTotals, calculateCategorySpending } from './finance';
+import {
+  calculateTotals,
+  calculateCategorySpending,
+  filterTransactions,
+} from './finance';
 import type { Category, Transaction } from '@/types/expense';
 
 const mockCategories: Category[] = [
@@ -87,5 +91,26 @@ describe('calculateCategorySpending', () => {
       rawPercent: 125,
       isOverLimit: true,
     });
+  });
+});
+
+describe('filterTransactions', () => {
+  it('фильтрует по поисковому запросу без учета регистра (в названии и заметке)', () => {
+    const res1 = filterTransactions(mockTransactions, { query: 'ДЕКАБРЬ' });
+    expect(res1).toHaveLength(1);
+    expect(res1[0].id).toBe('2');
+
+    const res2 = filterTransactions(mockTransactions, { query: 'перерасход' });
+    expect(res2).toHaveLength(1);
+    expect(res2[0].id).toBe('4');
+  });
+
+  it('комбинирует фильтры по типу, категории и сортирует по убыванию даты', () => {
+    const res = filterTransactions(mockTransactions, {
+      type: 'expense',
+      categoryId: 'cat-food',
+    });
+
+    expect(res.map((tx) => tx.id)).toEqual(['2', '3']);
   });
 });

@@ -85,3 +85,41 @@ export function calculateCategorySpending(
       };
     });
 }
+
+export interface TransactionFilters {
+  query?: string;
+  categoryId?: string;
+  type?: 'all' | 'expense' | 'income';
+}
+
+export function filterTransactions(
+  transactions: Transaction[],
+  filters: TransactionFilters
+): Transaction[] {
+  const normalizedQuery = filters.query?.trim().toLowerCase() ?? '';
+
+  return transactions
+    .filter((tx) => {
+      if (filters.type && filters.type !== 'all' && tx.type !== filters.type) {
+        return false;
+      }
+
+      if (
+        filters.categoryId &&
+        filters.categoryId !== 'all' &&
+        tx.categoryId !== filters.categoryId
+      ) {
+        return false;
+      }
+
+      if (normalizedQuery) {
+        const inTitle = tx.title.toLowerCase().includes(normalizedQuery);
+        const inNote =
+          tx.note?.toLowerCase().includes(normalizedQuery) ?? false;
+        if (!inTitle && !inNote) return false;
+      }
+
+      return true;
+    })
+    .sort((a, b) => b.date.localeCompare(a.date));
+}
