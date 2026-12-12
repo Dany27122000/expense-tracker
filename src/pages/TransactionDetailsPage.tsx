@@ -8,7 +8,9 @@ export function TransactionDetailsPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold tracking-tight">Транзакция #{id}</h1>
-      <p className="text-zinc-500">Здесь будет форма редактирования операции.</p>
+      <p className="text-zinc-500">
+        Здесь будет форма редактирования операции.
+      </p>
       <Button variant="outline" onClick={() => navigate('/transactions')}>
         Назад к списку
       </Button>
