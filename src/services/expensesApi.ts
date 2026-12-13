@@ -82,6 +82,33 @@ export const expensesApi = {
     return id;
   },
 
+  async createCategory(data: Omit<Category, 'id'>): Promise<Category> {
+    await delay();
+    const current = readFromStorage(STORAGE_KEYS.CATEGORIES, initialCategories);
+    const newCategory: Category = {
+      ...data,
+      id: crypto.randomUUID(),
+    };
+    writeToStorage(STORAGE_KEYS.CATEGORIES, [...current, newCategory]);
+    return newCategory;
+  },
+
+  async updateCategory(updated: Category): Promise<Category> {
+    await delay();
+    const current = readFromStorage(STORAGE_KEYS.CATEGORIES, initialCategories);
+    const next = current.map((cat) => (cat.id === updated.id ? updated : cat));
+    writeToStorage(STORAGE_KEYS.CATEGORIES, next);
+    return updated;
+  },
+
+  async deleteCategory(id: string): Promise<string> {
+    await delay();
+    const current = readFromStorage(STORAGE_KEYS.CATEGORIES, initialCategories);
+    const next = current.filter((cat) => cat.id !== id);
+    writeToStorage(STORAGE_KEYS.CATEGORIES, next);
+    return id;
+  },
+
   async updateCategoryLimit(
     categoryId: string,
     monthlyLimit: number

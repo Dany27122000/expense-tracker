@@ -34,6 +34,9 @@ export type ExpensesAction =
   | { type: 'ADD_TRANSACTION'; payload: Transaction }
   | { type: 'UPDATE_TRANSACTION'; payload: Transaction }
   | { type: 'DELETE_TRANSACTION'; payload: string }
+  | { type: 'ADD_CATEGORY'; payload: Category }
+  | { type: 'UPDATE_CATEGORY'; payload: Category }
+  | { type: 'DELETE_CATEGORY'; payload: string }
   | {
       type: 'UPDATE_CATEGORY_LIMIT';
       payload: { categoryId: string; monthlyLimit: number };
