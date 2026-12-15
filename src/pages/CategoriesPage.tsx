@@ -12,45 +12,42 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  useExpensesDispatch,
-  useExpensesState,
-} from '@/context/ExpensesContext';
-import { expensesApi } from '@/services/expensesApi';
+  useDeleteCategoryMutation,
+  useGetInitialDataQuery,
+} from '@/store/expensesApiSlice';
+import { useToastStore } from '@/store/useToastStore';
 import type { Category } from '@/types/expense';
 import { formatCurrency } from '@/utils/finance';
 
 export function CategoriesPage() {
-  const { categories, transactions, isLoading, error } = useExpensesState();
-  const dispatch = useExpensesDispatch();
+  const { data, isLoading, error } = useGetInitialDataQuery();
+  const [deleteCategory, { isLoading: isDeleting }] =
+    useDeleteCategoryMutation();
+  const showToast = useToastStore((state) => state.showToast);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [categoryToEdit, setCategoryToEdit] = useState<Category | null>(null);
   const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(
     null
   );
-  const [isDeleting, setIsDeleting] = useState(false);
 
   if (isLoading) {
     return <div className="text-zinc-500 py-8">Загрузка категорий...</div>;
   }
 
   if (error) {
-    return <div className="text-rose-600 py-8">Ошибка: {error}</div>;
+    return <div className="text-rose-600 py-8">Ошибка: {String(error)}</div>;
   }
 
+  const categories = data?.categories ?? [];
+  const transactions = data?.transactions ?? [];
   const usedCategoryIds = new Set(transactions.map((tx) => tx.categoryId));
 
   async function handleConfirmDelete() {
     if (!categoryToDelete) return;
-
-    setIsDeleting(true);
-    try {
-      await expensesApi.deleteCategory(categoryToDelete.id);
-      dispatch({ type: 'DELETE_CATEGORY', payload: categoryToDelete.id });
-      setCategoryToDelete(null);
-    } finally {
-      setIsDeleting(false);
-    }
+    await deleteCategory(categoryToDelete.id).unwrap();
+    showToast('Категория удалена');
+    setCategoryToDelete(null);
   }
 
   return (

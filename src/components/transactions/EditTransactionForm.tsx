@@ -10,8 +10,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useExpensesDispatch } from '@/context/ExpensesContext';
-import { expensesApi } from '@/services/expensesApi';
+import { useUpdateTransactionMutation } from '@/store/expensesApiSlice';
+import { useToastStore } from '@/store/useToastStore';
 import type { Category, Transaction, TransactionType } from '@/types/expense';
 
 interface Props {
@@ -20,7 +20,9 @@ interface Props {
 }
 
 export function EditTransactionForm({ transaction, categories }: Props) {
-  const dispatch = useExpensesDispatch();
+  const [updateTransaction, { isLoading: isSaving }] =
+    useUpdateTransactionMutation();
+  const showToast = useToastStore((state) => state.showToast);
   const navigate = useNavigate();
 
   const [title, setTitle] = useState(transaction.title);
@@ -29,7 +31,6 @@ export function EditTransactionForm({ transaction, categories }: Props) {
   const [categoryId, setCategoryId] = useState(transaction.categoryId);
   const [date, setDate] = useState(transaction.date);
   const [note, setNote] = useState(transaction.note ?? '');
-  const [isSaving, setIsSaving] = useState(false);
 
   const numericAmount = Number(amount);
   const isValid =
@@ -53,23 +54,18 @@ export function EditTransactionForm({ transaction, categories }: Props) {
     e.preventDefault();
     if (!isValid || !hasChanges) return;
 
-    setIsSaving(true);
-    try {
-      const updated = await expensesApi.updateTransaction({
-        id: transaction.id,
-        title: title.trim(),
-        amount: numericAmount,
-        type,
-        categoryId,
-        date,
-        note: note.trim() || undefined,
-      });
+    await updateTransaction({
+      id: transaction.id,
+      title: title.trim(),
+      amount: numericAmount,
+      type,
+      categoryId,
+      date,
+      note: note.trim() || undefined,
+    }).unwrap();
 
-      dispatch({ type: 'UPDATE_TRANSACTION', payload: updated });
-      navigate('/transactions');
-    } finally {
-      setIsSaving(false);
-    }
+    showToast('Изменения сохранены');
+    navigate('/transactions');
   }
 
   return (

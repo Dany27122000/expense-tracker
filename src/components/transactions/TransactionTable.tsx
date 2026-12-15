@@ -12,8 +12,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useExpensesDispatch } from '@/context/ExpensesContext';
-import { expensesApi } from '@/services/expensesApi';
+import { useDeleteTransactionMutation } from '@/store/expensesApiSlice';
+import { useToastStore } from '@/store/useToastStore';
 import type { Category, Transaction } from '@/types/expense';
 import { formatCurrency, formatDate } from '@/utils/finance';
 
@@ -24,28 +24,20 @@ interface Props {
 
 export function TransactionTable({ transactions, categories }: Props) {
   const navigate = useNavigate();
-  const dispatch = useExpensesDispatch();
+  const [deleteTransaction, { isLoading: isDeleting }] =
+    useDeleteTransactionMutation();
+  const showToast = useToastStore((state) => state.showToast);
 
   const [transactionToDelete, setTransactionToDelete] =
     useState<Transaction | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   const categoriesMap = new Map(categories.map((c) => [c.id, c]));
 
   async function handleConfirmDelete() {
     if (!transactionToDelete) return;
-
-    setIsDeleting(true);
-    try {
-      await expensesApi.deleteTransaction(transactionToDelete.id);
-      dispatch({
-        type: 'DELETE_TRANSACTION',
-        payload: transactionToDelete.id,
-      });
-      setTransactionToDelete(null);
-    } finally {
-      setIsDeleting(false);
-    }
+    await deleteTransaction(transactionToDelete.id).unwrap();
+    showToast('Операция удалена');
+    setTransactionToDelete(null);
   }
 
   if (transactions.length === 0) {

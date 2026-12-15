@@ -6,24 +6,27 @@ import { EditTransactionForm } from '@/components/transactions/EditTransactionFo
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
-  useExpensesDispatch,
-  useExpensesState,
-} from '@/context/ExpensesContext';
-import { expensesApi } from '@/services/expensesApi';
+  useDeleteTransactionMutation,
+  useGetInitialDataQuery,
+} from '@/store/expensesApiSlice';
+import { useToastStore } from '@/store/useToastStore';
 
 export function TransactionDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const { transactions, categories, isLoading } = useExpensesState();
-  const dispatch = useExpensesDispatch();
+  const { data, isLoading } = useGetInitialDataQuery();
+  const [deleteTransaction, { isLoading: isDeleting }] =
+    useDeleteTransactionMutation();
+  const showToast = useToastStore((state) => state.showToast);
   const navigate = useNavigate();
 
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   if (isLoading) {
     return <div className="text-zinc-500 py-8">Загрузка операции...</div>;
   }
 
+  const transactions = data?.transactions ?? [];
+  const categories = data?.categories ?? [];
   const transaction = transactions.find((tx) => tx.id === id);
 
   if (!transaction) {
@@ -34,7 +37,9 @@ export function TransactionDetailsPage() {
           Возможно, она была удалена или указан неверный идентификатор.
         </p>
         <Link to="/transactions">
-          <Button variant="outline">Вернуться к списку</Button>
+          <Button variant="outline" className="cursor-pointer">
+            Вернуться к списку
+          </Button>
         </Link>
       </div>
     );
@@ -42,21 +47,16 @@ export function TransactionDetailsPage() {
 
   async function handleConfirmDelete() {
     if (!transaction) return;
-    setIsDeleting(true);
-    try {
-      await expensesApi.deleteTransaction(transaction.id);
-      dispatch({ type: 'DELETE_TRANSACTION', payload: transaction.id });
-      navigate('/transactions', { replace: true });
-    } finally {
-      setIsDeleting(false);
-    }
+    await deleteTransaction(transaction.id).unwrap();
+    showToast('Операция удалена');
+    navigate('/transactions', { replace: true });
   }
 
   return (
     <div className="max-w-2xl space-y-6">
       <div className="flex items-center justify-between">
         <Link to="/transactions">
-          <Button variant="ghost" className="gap-2">
+          <Button variant="ghost" className="gap-2 cursor-pointer">
             <ArrowLeft className="h-4 w-4" />
             Назад к списку
           </Button>
@@ -65,7 +65,7 @@ export function TransactionDetailsPage() {
         <Button
           variant="destructive"
           size="sm"
-          className="gap-2"
+          className="gap-2 cursor-pointer bg-rose-600 text-white hover:bg-rose-700 transition-colors"
           onClick={() => setIsDeleteDialogOpen(true)}
         >
           <Trash2 className="h-4 w-4" />

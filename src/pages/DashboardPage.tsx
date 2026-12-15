@@ -5,7 +5,7 @@ import { SummaryCards } from '@/components/dashboard/SummaryCards';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useExpensesState } from '@/context/ExpensesContext';
+import { useGetInitialDataQuery } from '@/store/expensesApiSlice';
 import {
   calculateCategorySpending,
   calculateTotals,
@@ -14,7 +14,7 @@ import {
 } from '@/utils/finance';
 
 export function DashboardPage() {
-  const { transactions, categories, isLoading, error } = useExpensesState();
+  const { data, isLoading, error } = useGetInitialDataQuery();
 
   if (isLoading) {
     return (
@@ -23,8 +23,11 @@ export function DashboardPage() {
   }
 
   if (error) {
-    return <div className="text-rose-600 py-8">Ошибка: {error}</div>;
+    return <div className="text-rose-600 py-8">Ошибка: {String(error)}</div>;
   }
+
+  const transactions = data?.transactions ?? [];
+  const categories = data?.categories ?? [];
 
   const currentMonthPrefix = new Date().toISOString().slice(0, 7);
   const totals = calculateTotals(transactions);
@@ -64,7 +67,7 @@ export function DashboardPage() {
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle className="text-base">Последние операции</CardTitle>
             <Link to="/transactions">
-              <Button variant="ghost" size="sm">
+              <Button variant="ghost" size="sm" className="cursor-pointer">
                 Все операции
               </Button>
             </Link>

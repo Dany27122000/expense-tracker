@@ -12,12 +12,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useExpensesState } from '@/context/ExpensesContext';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useGetInitialDataQuery } from '@/store/expensesApiSlice';
 import { filterTransactions } from '@/utils/finance';
 
 export function TransactionsPage() {
-  const { transactions, categories, isLoading, error } = useExpensesState();
+  const { data, isLoading, error } = useGetInitialDataQuery();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const urlQuery = searchParams.get('q') ?? '';
@@ -69,8 +69,11 @@ export function TransactionsPage() {
   }
 
   if (error) {
-    return <div className="text-rose-600 py-8">Ошибка: {error}</div>;
+    return <div className="text-rose-600 py-8">Ошибка: {String(error)}</div>;
   }
+
+  const transactions = data?.transactions ?? [];
+  const categories = data?.categories ?? [];
 
   const filteredTransactions = filterTransactions(transactions, {
     query: debouncedSearch,
@@ -123,13 +126,19 @@ export function TransactionsPage() {
             if (val) handleFilterChange('type', val);
           }}
         >
-          <SelectTrigger className="w-full sm:w-44 bg-white">
+          <SelectTrigger className="w-full sm:w-44 bg-white cursor-pointer">
             <SelectValue>{selectedTypeLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Все типы</SelectItem>
-            <SelectItem value="expense">Расходы</SelectItem>
-            <SelectItem value="income">Доходы</SelectItem>
+            <SelectItem value="all" className="cursor-pointer">
+              Все типы
+            </SelectItem>
+            <SelectItem value="expense" className="cursor-pointer">
+              Расходы
+            </SelectItem>
+            <SelectItem value="income" className="cursor-pointer">
+              Доходы
+            </SelectItem>
           </SelectContent>
         </Select>
 
@@ -139,13 +148,19 @@ export function TransactionsPage() {
             if (val) handleFilterChange('category', val);
           }}
         >
-          <SelectTrigger className="w-full sm:w-52 bg-white">
+          <SelectTrigger className="w-full sm:w-52 bg-white cursor-pointer">
             <SelectValue>{selectedCategoryLabel}</SelectValue>
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Все категории</SelectItem>
+            <SelectItem value="all" className="cursor-pointer">
+              Все категории
+            </SelectItem>
             {categories.map((cat) => (
-              <SelectItem key={cat.id} value={cat.id}>
+              <SelectItem
+                key={cat.id}
+                value={cat.id}
+                className="cursor-pointer"
+              >
                 {cat.name}
               </SelectItem>
             ))}
@@ -157,7 +172,7 @@ export function TransactionsPage() {
             type="button"
             variant="outline"
             onClick={handleResetFilters}
-            className="gap-2 bg-white"
+            className="gap-2 bg-white cursor-pointer"
           >
             <RotateCcw className="h-4 w-4" />
             Сбросить

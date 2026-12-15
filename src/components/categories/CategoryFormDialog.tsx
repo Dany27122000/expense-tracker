@@ -9,8 +9,11 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { useExpensesDispatch } from '@/context/ExpensesContext';
-import { expensesApi } from '@/services/expensesApi';
+import {
+  useCreateCategoryMutation,
+  useUpdateCategoryMutation,
+} from '@/store/expensesApiSlice';
+import { useToastStore } from '@/store/useToastStore';
 import type { Category } from '@/types/expense';
 
 const COLOR_PRESETS = [
@@ -35,7 +38,9 @@ function CategoryFormContent({
   onClose,
   onSavingChange,
 }: FormProps) {
-  const dispatch = useExpensesDispatch();
+  const [createCategory] = useCreateCategoryMutation();
+  const [updateCategory] = useUpdateCategoryMutation();
+  const showToast = useToastStore((state) => state.showToast);
 
   const [name, setName] = useState(categoryToEdit?.name ?? '');
   const [monthlyLimit, setMonthlyLimit] = useState(
@@ -69,20 +74,20 @@ function CategoryFormContent({
     onSavingChange(true);
     try {
       if (categoryToEdit) {
-        const updated = await expensesApi.updateCategory({
+        await updateCategory({
           id: categoryToEdit.id,
           name: name.trim(),
           monthlyLimit: numericLimit,
           color,
-        });
-        dispatch({ type: 'UPDATE_CATEGORY', payload: updated });
+        }).unwrap();
+        showToast('Категория обновлена');
       } else {
-        const created = await expensesApi.createCategory({
+        await createCategory({
           name: name.trim(),
           monthlyLimit: numericLimit,
           color,
-        });
-        dispatch({ type: 'ADD_CATEGORY', payload: created });
+        }).unwrap();
+        showToast('Категория создана');
       }
       onClose();
     } finally {

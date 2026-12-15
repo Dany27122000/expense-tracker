@@ -1,5 +1,7 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router';
 import { LayoutDashboard, ArrowLeftRight, Tags, Wallet } from 'lucide-react';
+import { ToastContainer } from '@/components/ui/ToastContainer';
 import { cn } from '@/lib/utils';
 
 const navItems = [
@@ -49,8 +51,16 @@ export function AppLayout() {
       </aside>
 
       <main className="flex-1 p-6 md:p-8 max-w-6xl w-full mx-auto">
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="py-8 text-zinc-500">Загрузка раздела...</div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
+
+      <ToastContainer />
     </div>
   );
 }
