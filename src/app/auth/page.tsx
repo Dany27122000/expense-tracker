@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, Wallet } from 'lucide-react';
+import { Eye, EyeOff, Sparkles, Wallet } from 'lucide-react';
 import {
   loginWalletAction,
   registerWalletAction,
   resetPasswordAction,
 } from '@/actions/auth';
+import { createDemoWalletAction } from '@/actions/demo';
 import { CredentialsCard } from '@/components/auth/CredentialsCard';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,6 +45,23 @@ export default function AuthPage() {
     accessCode: string;
     recoveryKey: string;
   } | null>(null);
+
+  async function handleDemoLogin() {
+    setErrorText('');
+    setIsPending(true);
+    try {
+      const result = await createDemoWalletAction();
+      if (!result.ok) {
+        setErrorText('Не удалось запустить демо-режим');
+        return;
+      }
+      showToast('Открыт демо-кошелёк с тестовыми данными');
+      router.push('/');
+      router.refresh();
+    } finally {
+      setIsPending(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -214,6 +232,26 @@ export default function AuthPage() {
                     : 'Сбросить пароль'}
             </Button>
           </form>
+
+          <div className="relative py-1">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-zinc-400">или</span>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isPending}
+            onClick={handleDemoLogin}
+            className="w-full gap-2 cursor-pointer border-zinc-300 hover:bg-zinc-100"
+          >
+            <Sparkles className="h-4 w-4 text-amber-500" />
+            Попробовать демо-режим
+          </Button>
         </CardContent>
       </Card>
     </div>
