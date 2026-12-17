@@ -1,5 +1,8 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
+import { createTransactionAction } from '@/actions/expenses';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,16 +20,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  useExpensesDispatch,
-  useExpensesState,
-} from '@/context/ExpensesContext';
-import { expensesApi } from '@/services/expensesApi';
-import type { TransactionType } from '@/types/expense';
+import { useToastStore } from '@/store/useToastStore';
+import type { Category, TransactionType } from '@/types/expense';
 
-export function AddTransactionDialog() {
-  const { categories } = useExpensesState();
-  const dispatch = useExpensesDispatch();
+interface Props {
+  categories: Category[];
+}
+
+export function AddTransactionDialog({ categories }: Props) {
+  const showToast = useToastStore((state) => state.showToast);
 
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -58,7 +60,7 @@ export function AddTransactionDialog() {
 
     setIsSubmitting(true);
     try {
-      const created = await expensesApi.createTransaction({
+      await createTransactionAction({
         title: title.trim(),
         amount: numericAmount,
         type,
@@ -67,8 +69,7 @@ export function AddTransactionDialog() {
         note: note.trim() || undefined,
       });
 
-      dispatch({ type: 'ADD_TRANSACTION', payload: created });
-
+      showToast('Операция добавлена');
       setTitle('');
       setAmount('');
       setNote('');
@@ -80,7 +81,7 @@ export function AddTransactionDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button className="gap-2" />}>
+      <DialogTrigger render={<Button className="gap-2 cursor-pointer" />}>
         <Plus className="h-4 w-4" />
         Новая операция
       </DialogTrigger>
@@ -100,14 +101,18 @@ export function AddTransactionDialog() {
                   if (val === 'expense' || val === 'income') setType(val);
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full cursor-pointer">
                   <SelectValue>
                     {type === 'expense' ? 'Расход' : 'Доход'}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="expense">Расход</SelectItem>
-                  <SelectItem value="income">Доход</SelectItem>
+                  <SelectItem value="expense" className="cursor-pointer">
+                    Расход
+                  </SelectItem>
+                  <SelectItem value="income" className="cursor-pointer">
+                    Доход
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -148,12 +153,16 @@ export function AddTransactionDialog() {
                   if (val) setCategoryId(val);
                 }}
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full cursor-pointer">
                   <SelectValue>{selectedCategoryName}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {categories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>
+                    <SelectItem
+                      key={cat.id}
+                      value={cat.id}
+                      className="cursor-pointer"
+                    >
                       {cat.name}
                     </SelectItem>
                   ))}
@@ -186,12 +195,17 @@ export function AddTransactionDialog() {
           <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               onClick={() => setOpen(false)}
+              className="cursor-pointer border border-zinc-300 bg-zinc-100 text-zinc-900 hover:bg-zinc-200 transition-colors"
             >
               Отмена
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="cursor-pointer hover:bg-zinc-800 transition-colors"
+            >
               {isSubmitting ? 'Сохранение...' : 'Сохранить'}
             </Button>
           </div>

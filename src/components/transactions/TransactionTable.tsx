@@ -1,6 +1,9 @@
+'use client';
+
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useRouter } from 'next/navigation';
 import { Pencil, Trash2 } from 'lucide-react';
+import { deleteTransactionAction } from '@/actions/expenses';
 import { ConfirmDeleteDialog } from '@/components/transactions/ConfirmDeleteDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -12,8 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useExpensesDispatch } from '@/context/ExpensesContext';
-import { expensesApi } from '@/services/expensesApi';
+import { useToastStore } from '@/store/useToastStore';
 import type { Category, Transaction } from '@/types/expense';
 import { formatCurrency, formatDate } from '@/utils/finance';
 
@@ -23,8 +25,8 @@ interface Props {
 }
 
 export function TransactionTable({ transactions, categories }: Props) {
-  const navigate = useNavigate();
-  const dispatch = useExpensesDispatch();
+  const router = useRouter();
+  const showToast = useToastStore((state) => state.showToast);
 
   const [transactionToDelete, setTransactionToDelete] =
     useState<Transaction | null>(null);
@@ -34,14 +36,10 @@ export function TransactionTable({ transactions, categories }: Props) {
 
   async function handleConfirmDelete() {
     if (!transactionToDelete) return;
-
     setIsDeleting(true);
     try {
-      await expensesApi.deleteTransaction(transactionToDelete.id);
-      dispatch({
-        type: 'DELETE_TRANSACTION',
-        payload: transactionToDelete.id,
-      });
+      await deleteTransactionAction(transactionToDelete.id);
+      showToast('Операция удалена');
       setTransactionToDelete(null);
     } finally {
       setIsDeleting(false);
@@ -112,7 +110,7 @@ export function TransactionTable({ transactions, categories }: Props) {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        onClick={() => navigate(`/transactions/${tx.id}`)}
+                        onClick={() => router.push(`/transactions/${tx.id}`)}
                         aria-label="Редактировать операцию"
                         className="cursor-pointer text-zinc-500 hover:bg-zinc-200/70 hover:text-zinc-900 transition-colors"
                       >

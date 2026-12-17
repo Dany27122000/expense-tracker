@@ -1,5 +1,8 @@
+'use client';
+
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useRouter } from 'next/navigation';
+import { updateTransactionAction } from '@/actions/expenses';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,8 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useExpensesDispatch } from '@/context/ExpensesContext';
-import { expensesApi } from '@/services/expensesApi';
+import { useToastStore } from '@/store/useToastStore';
 import type { Category, Transaction, TransactionType } from '@/types/expense';
 
 interface Props {
@@ -20,8 +22,8 @@ interface Props {
 }
 
 export function EditTransactionForm({ transaction, categories }: Props) {
-  const dispatch = useExpensesDispatch();
-  const navigate = useNavigate();
+  const showToast = useToastStore((state) => state.showToast);
+  const router = useRouter();
 
   const [title, setTitle] = useState(transaction.title);
   const [amount, setAmount] = useState(String(transaction.amount));
@@ -55,7 +57,7 @@ export function EditTransactionForm({ transaction, categories }: Props) {
 
     setIsSaving(true);
     try {
-      const updated = await expensesApi.updateTransaction({
+      await updateTransactionAction({
         id: transaction.id,
         title: title.trim(),
         amount: numericAmount,
@@ -65,8 +67,8 @@ export function EditTransactionForm({ transaction, categories }: Props) {
         note: note.trim() || undefined,
       });
 
-      dispatch({ type: 'UPDATE_TRANSACTION', payload: updated });
-      navigate('/transactions');
+      showToast('Изменения сохранены');
+      router.push('/transactions');
     } finally {
       setIsSaving(false);
     }
@@ -175,7 +177,7 @@ export function EditTransactionForm({ transaction, categories }: Props) {
         <Button
           type="button"
           variant="secondary"
-          onClick={() => navigate('/transactions')}
+          onClick={() => router.push('/transactions')}
           className="cursor-pointer border border-zinc-300 bg-zinc-200/80 text-zinc-900 hover:bg-zinc-300/90 hover:border-zinc-400 transition-colors"
         >
           Отмена
