@@ -1,75 +1,64 @@
-# React + TypeScript + Vite
+# ExpenseTracker — Учёт личных финансов и бюджетных лимитов
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Современное веб-приложение для контроля личных доходов, расходов и месячных лимитов по категориям. Проект построен как эволюция фронтенд- и фулстек-архитектуры: от чистого клиентского SPA до промышленного стейт-менеджмента и полноценного Next.js-приложения с базой данных PostgreSQL.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Основной функционал
 
-## React Compiler
+- **Персональные кошельки и безопасность (`feat/nextjs-postgres`):** регистрация с генерацией 6-значного кода (`WALLET-XXXXXX`), хэширование паролей (`crypto.scryptSync` с солью), одноразовый резервный ключ восстановления (`KEY-XXXX-XXXX`), защита маршрутов через Proxy и `HttpOnly` cookie, а также изолированный **24-часовой демо-режим** с автоочисткой через `pg_cron`.
+- **Аналитика по месяцам и дашборд:** расчёт баланса, общих доходов и расходов за любой выбранный месяц из последних 12 месяцев (или за весь период), прогресс-бары лимитов по категориям с индикацией перерасхода.
+- **Полный CRUD транзакций:** добавление, просмотр, редактирование и удаление операций с подтверждением действия.
+- **Умный поиск и фильтрация:** живой поиск по названию и заметкам с `debounce`, фильтрация по месяцу, типу операции и категории с синхронизацией состояния в URL (`searchParams`).
+- **Управление категориями и лимитами:** создание, редактирование (название, цвет индикатора, месячный лимит) и защита ссылочной целостности (запрет удаления категории, к которой привязаны транзакции).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## Архитектура и эволюция стека по веткам
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Репозиторий разделён на три ветки, демонстрирующие владение разными подходами и стеками в экосистеме React:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+| Ветка | Архитектурный подход | Ключевой стек |
+| :--- | :--- | :--- |
+| **`main`** *(v1.1)* | **Pure React SPA** — локальная архитектура без внешних стейт-менеджеров | React 19, TypeScript, Vite, React Router v7, Context API + `useReducer`, `localStorage`, Tailwind CSS, `shadcn/ui`, Vitest |
+| **`feat/redux-toolkit`** | **Enterprise State Management** — разделение серверного кэша и UI-состояния + оптимизация бандла | Redux Toolkit, **RTK Query** (`createApi`, `queryFn`, инвалидация кэша через теги), **Zustand** (глобальные уведомления), `React.lazy` + `Suspense`, code-splitting |
+| **`feat/nextjs-postgres`** | **Fullstack App Router** — серверный рендеринг, потоковая загрузка, авторизация и реальная реляционная БД | **Next.js 16** (App Router, Server & Client Components, Streaming SSR, Proxy Guards), **Server Actions** (`'use server'`, `revalidatePath`), **PostgreSQL (Supabase + `pg_cron`)**, **Prisma ORM**, Zustand, Vitest |
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+---
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Локальный запуск
 
+### 1. Для веток `main` и `feat/redux-toolkit` (SPA на Vite)
+```bash
+git clone https://github.com
+cd expense-tracker
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+### 2. Для ветки `feat/nextjs-postgres` (Next.js + PostgreSQL)
+```bash
+git checkout feat/nextjs-postgres
+npm install
 ```
+Создайте файл `.env` на основе `.env.example` и укажите строку подключения к PostgreSQL:
+```env
+DATABASE_URL="postgresql://user:password@host:6543/postgres?pgbouncer=true"
+DIRECT_URL="postgresql://user:password@host:5432/postgres"
+```
+Сгенерируйте клиент Prisma, примените схему БД и запустите сервер:
+```bash
+npx prisma generate
+npx prisma db push
+npm run dev
+```
+
+---
+
+## Скрипты проекта
+
+- `npm run dev` — запуск сервера разработки
+- `npm run build` — проверка типов TypeScript и продакшн-сборка
+- `npm run lint` — статический анализ кода (ESLint)
+- `npm run format` — форматирование кода (Prettier)
+- `npm run test:run` — запуск юнит-тестов (Vitest)
