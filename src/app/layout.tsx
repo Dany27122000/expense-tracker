@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import { PwaRegister } from '@/components/layout/PwaRegister';
 import { SidebarNav } from '@/components/layout/SidebarNav';
 import { ToastContainer } from '@/components/ui/ToastContainer';
 import { getCurrentUser } from '@/lib/session';
@@ -11,6 +12,9 @@ const inter = Inter({ subsets: ['latin', 'cyrillic'] });
 export const metadata: Metadata = {
   title: 'ExpenseTracker — Учёт личных финансов',
   description: 'Персональный трекер доходов, расходов и бюджетных лимитов',
+  icons: {
+    apple: '/pwa-icons/180',
+  },
 };
 
 async function AuthenticatedSidebar() {
@@ -35,6 +39,7 @@ export default function RootLayout({
             {children}
           </main>
           <ToastContainer />
+          <PwaRegister />
         </div>
       </body>
     </html>
